@@ -82,6 +82,7 @@ async function topUpRecurrences(scenarioId: ID, movements: Movement[]): Promise<
         debitEligible: proto.debitEligible,
         creditEligible: proto.creditEligible,
         paidWith: proto.paidWith,
+        payCardId: proto.payCardId,
         rule: inferred,
         included: true,
       }
@@ -227,6 +228,7 @@ interface PlanState {
     debitEligible?: boolean
     creditEligible?: boolean
     paidWith?: ID
+    payCardId?: ID
     transfer?: { fromId: ID; toId: ID }
     rule: RecurrenceRule
   }) => Promise<void>
@@ -409,6 +411,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
     debitEligible,
     creditEligible,
     paidWith,
+    payCardId,
     transfer,
     rule,
   }) => {
@@ -425,6 +428,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
       debitEligible,
       creditEligible,
       paidWith,
+      payCardId,
       transfer,
       rule,
       included: true,
@@ -479,6 +483,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
           debitEligible: proto.debitEligible,
           creditEligible: proto.creditEligible,
           paidWith: proto.paidWith,
+          payCardId: proto.payCardId,
           rule: { ...inferred, endDate },
           included: true,
         })

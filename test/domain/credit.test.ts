@@ -163,3 +163,48 @@ describe('enrutado débito/crédito', () => {
     expect(last.balanceAfter).toBe(50000)
   })
 })
+
+describe('pago recurrente a tarjeta', () => {
+  const rec = (k: number) => ({ kind: 'recurrence' as const, ruleId: 'r1', occurrenceKey: `r1@${k}` })
+
+  it('paga lo pactado, recorta el último pago a lo que falta y desaparece con la deuda en 0', () => {
+    const pts = computeLedger(
+      [
+        mv({ name: 'inicio', kind: 'anchor', amount: 1000000 }),
+        mv({ name: 'deuda visa', kind: 'anchor', amount: 250000, accountId: 'visa' }),
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(1) }),
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(2) }),
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(3) }), // solo faltan 500
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(4) }), // deuda 0 → no aplica
+      ],
+      [card('visa', 500000)],
+    )
+    const pagos = pts.filter((p) => p.movement.payCardId)
+    expect(pagos.map((p) => p.movement.amount)).toEqual([-100000, -100000, -50000])
+    const last = pts[pts.length - 1]
+    expect(last.cardDebtAfter['visa']).toBe(0)
+    expect(last.balanceAfter).toBe(1000000 - 250000)
+  })
+
+  it('si la tarjeta vuelve a tener deuda, los pagos recurrentes vuelven a aplicar', () => {
+    const pts = computeLedger(
+      [
+        mv({ name: 'inicio', kind: 'anchor', amount: 0 }),
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(1) }), // sin deuda → no aplica
+        mv({ name: 'compra', amount: -30000, creditEligible: true, cashEligible: false, debitEligible: false }),
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(2) }), // paga 300
+      ],
+      [card('visa', 500000)],
+    )
+    const pagos = pts.filter((p) => p.movement.payCardId)
+    expect(pagos.map((p) => p.movement.amount)).toEqual([-30000])
+  })
+
+  it('un pago a tarjeta suelto (no recurrente) se aplica completo como antes', () => {
+    const pts = computeLedger(
+      [mv({ name: 'inicio', kind: 'anchor', amount: 100000 }), mv({ name: 'pago', amount: -50000, payCardId: 'visa' })],
+      [card('visa', 500000)],
+    )
+    expect(pts[pts.length - 1].balanceAfter).toBe(50000)
+  })
+})

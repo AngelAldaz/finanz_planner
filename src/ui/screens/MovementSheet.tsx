@@ -307,6 +307,7 @@ export function MovementSheet({
         paidWith: paidWith && paidWith !== LIQUID ? paidWith : undefined,
         weekStart: wk,
         date: date || undefined,
+        recurrence: movement ? undefined : recurrenceFromPreset(repeat, date || week),
       })
     } else if (isGasto) {
       const cents = toCents(Math.abs(Number(amount)))
@@ -791,6 +792,7 @@ export function MovementSheet({
                   (mode === 'gasto' ||
                     mode === 'ingreso' ||
                     mode === 'traspaso' ||
+                    mode === 'pago' ||
                     mode === 'apartado') && (
                   <Field label="Repetir">
                     <select

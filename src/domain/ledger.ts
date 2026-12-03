@@ -144,7 +144,16 @@ export function computeLedger(
   const ctx: RouteCtx = { cash, voucher, env, envAcct, freeOf, debt, blocked, cards, liquidityOrder }
 
   const points: LedgerPoint[] = []
-  for (const m of ordered) {
+  for (const m0 of ordered) {
+    let m = m0
+    // pago RECURRENTE a tarjeta: nunca paga de más. Si la deuda ya está en 0 el pago no aplica
+    // (desaparece); si queda menos que el pago, solo paga lo que falta.
+    if (m.payCardId && m.source?.kind === 'recurrence') {
+      const owed = Math.max(0, debt.get(m.payCardId) ?? 0)
+      const pay = Math.min(-m.amount, owed)
+      if (pay <= 0) continue
+      if (pay !== -m.amount) m = { ...m, amount: -pay }
+    }
     const before = totalFree()
     let paidFrom: ID | undefined
     let charged: ID | undefined

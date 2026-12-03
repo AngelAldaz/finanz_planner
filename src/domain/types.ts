@@ -152,6 +152,7 @@ export interface ScenarioRecurrence {
   debitEligible?: boolean
   creditEligible?: boolean
   paidWith?: ID
+  payCardId?: ID // pago recurrente a tarjeta: deja de aplicar mientras la deuda esté en 0
   transfer?: { fromId: ID; toId: ID } // traspaso recurrente (p.ej. quincenal a ahorro)
   rule: RecurrenceRule
   included: boolean

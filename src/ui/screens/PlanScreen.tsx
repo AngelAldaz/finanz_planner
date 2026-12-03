@@ -30,6 +30,7 @@ import type {
   Category,
   ComputedScenario,
   CreditCard,
+  Cents,
   DebitAccount,
   Envelope,
   ID,
@@ -180,17 +181,30 @@ export function PlanScreen() {
   )
   const allWeeks = useMemo(() => eachWeekStart(horizon.start, horizon.end), [horizon])
 
+  // monto que el motor aplicó de verdad (un pago recurrente a tarjeta se recorta a lo que se debe)
+  const appliedAmountById = useMemo(
+    () => new Map(computed.points.map((p) => [p.movement.id, p.movement.amount])),
+    [computed],
+  )
   const weekMap = useMemo(() => {
     const m = new Map<string, Movement[]>()
     // mismo orden que el motor: (fecha efectiva, order) → la lista coincide con el saldo corriente
     for (const mv of sortMovements(movements)) {
+      // pago recurrente a tarjeta que ya no aplica (la deuda llegó a 0) → desaparece de la lista
+      if (
+        mv.included &&
+        mv.payCardId &&
+        mv.source?.kind === 'recurrence' &&
+        !appliedAmountById.has(mv.id)
+      )
+        continue
       const wk = mondayOf(mv.date ?? mv.weekStart ?? horizon.start)
       const arr = m.get(wk)
       if (arr) arr.push(mv)
       else m.set(wk, [mv])
     }
     return m
-  }, [movements, horizon])
+  }, [movements, horizon, appliedAmountById])
   const shownWeeks = useMemo(() => [...weekMap.keys()].sort(), [weekMap])
 
   // semana en curso (según hoy) → las anteriores se ocultan y quedan bloqueadas
@@ -248,6 +262,7 @@ export function PlanScreen() {
         debitEligible: data.debitEligible,
         creditEligible: data.creditEligible,
         paidWith: data.paidWith,
+        payCardId: data.payCardId,
         transfer: data.transfer,
         rule: data.recurrence,
       })
@@ -362,6 +377,7 @@ export function PlanScreen() {
             <MovementRow
               key={mv.id}
               mv={mv}
+              appliedAmount={appliedAmountById.get(mv.id)}
               pool={poolById.get(mv.id)}
               paidFrom={paidFromById.get(mv.id)}
               envelopeId={envelopeById.get(mv.id)}
@@ -779,6 +795,7 @@ function CardStrip({
 
 interface RowProps {
   mv: Movement
+  appliedAmount?: Cents
   pool?: PoolBal
   paidFrom?: ID
   envelopeId?: ID
@@ -812,6 +829,7 @@ function movementType(mv: Movement, accountsById: Map<ID, AccountMeta>): keyof t
 
 function MovementRow({
   mv,
+  appliedAmount,
   pool,
   paidFrom,
   envelopeId,
@@ -931,7 +949,7 @@ function MovementRow({
               ⇄ <Money cents={Math.abs(mv.amount)} />
             </span>
           ) : (
-            <Money cents={mv.amount} signed className="text-sm font-semibold" />
+            <Money cents={appliedAmount ?? mv.amount} signed className="text-sm font-semibold" />
           )}
           {!isCreditAnchor && !isBlock && mv.included && pool && (
             <span className="block text-xs text-muted">
