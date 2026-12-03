@@ -144,13 +144,19 @@ export function computeLedger(
   const ctx: RouteCtx = { cash, voucher, env, envAcct, freeOf, debt, blocked, cards, liquidityOrder }
 
   const points: LedgerPoint[] = []
+  // series de pago recurrente a tarjeta que ya terminaron (la deuda llegó a 0): no vuelven
+  const endedPaySeries = new Set<string>()
   for (const m0 of ordered) {
     let m = m0
-    // pago RECURRENTE a tarjeta: nunca paga de más. Si la deuda ya está en 0 el pago no aplica
-    // (desaparece); si queda menos que el pago, solo paga lo que falta.
-    if (m.payCardId && m.source?.kind === 'recurrence') {
-      const owed = Math.max(0, debt.get(m.payCardId) ?? 0)
+    // pago RECURRENTE a tarjeta: nunca paga de más. Si queda menos que el pago, solo paga lo que
+    // falta; en cuanto la deuda llega a 0 la serie TERMINA y sus pagos siguientes desaparecen
+    // (aunque la tarjeta vuelva a tener deuda: para eso se agregan pagos nuevos).
+    const paySeries = m.payCardId && m.source?.kind === 'recurrence' ? m.source.ruleId : undefined
+    if (paySeries) {
+      if (endedPaySeries.has(paySeries)) continue
+      const owed = Math.max(0, debt.get(m.payCardId!) ?? 0)
       const pay = Math.min(-m.amount, owed)
+      if (pay >= owed) endedPaySeries.add(paySeries) // este pago (o ninguno) deja la deuda en 0
       if (pay <= 0) continue
       if (pay !== -m.amount) m = { ...m, amount: -pay }
     }

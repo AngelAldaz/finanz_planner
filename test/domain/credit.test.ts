@@ -186,18 +186,20 @@ describe('pago recurrente a tarjeta', () => {
     expect(last.balanceAfter).toBe(1000000 - 250000)
   })
 
-  it('si la tarjeta vuelve a tener deuda, los pagos recurrentes vuelven a aplicar', () => {
+  it('cuando la deuda llega a 0 la serie termina: aunque vuelva a haber deuda, no regresa', () => {
     const pts = computeLedger(
       [
-        mv({ name: 'inicio', kind: 'anchor', amount: 0 }),
-        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(1) }), // sin deuda → no aplica
+        mv({ name: 'inicio', kind: 'anchor', amount: 1000000 }),
+        mv({ name: 'deuda visa', kind: 'anchor', amount: 100000, accountId: 'visa' }),
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(1) }), // deuda → 0, termina
         mv({ name: 'compra', amount: -30000, creditEligible: true, cashEligible: false, debitEligible: false }),
-        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(2) }), // paga 300
+        mv({ name: 'pago', amount: -100000, payCardId: 'visa', source: rec(2) }), // ya no aplica
       ],
       [card('visa', 500000)],
     )
     const pagos = pts.filter((p) => p.movement.payCardId)
-    expect(pagos.map((p) => p.movement.amount)).toEqual([-30000])
+    expect(pagos.map((p) => p.movement.amount)).toEqual([-100000])
+    expect(pts[pts.length - 1].cardDebtAfter['visa']).toBe(30000)
   })
 
   it('un pago a tarjeta suelto (no recurrente) se aplica completo como antes', () => {
