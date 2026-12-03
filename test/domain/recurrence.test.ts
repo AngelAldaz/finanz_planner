@@ -144,3 +144,14 @@ describe('inferRuleFromDates (reparar/extender series)', () => {
     expect(inferRuleFromDates(['2026-06-01'])).toBeNull()
   })
 })
+
+describe('ocurrencias borradas a mano', () => {
+  it('una ocurrencia en skippedKeys no se vuelve a generar (ni la primera)', () => {
+    const r = {
+      ...rec({ startDate: '2026-06-01', weekdays: [4] }),
+      skippedKeys: ['r1@2026-06-05', 'r1@2026-06-19'],
+    }
+    const ds = expandRecurrence(r, { start: '2026-06-01', end: '2026-06-30' }).map((m) => m.date)
+    expect(ds).toEqual(['2026-06-12', '2026-06-26'])
+  })
+})

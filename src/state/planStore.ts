@@ -449,6 +449,41 @@ export const usePlanStore = create<PlanState>((set, get) => ({
   },
 
   deleteMovement: async (id) => {
+    const mv = get().movements.find((m) => m.id === id)
+    const ruleId = mv?.source?.ruleId
+    const key = mv?.source?.occurrenceKey
+    const scenarioId = get().activeScenarioId
+    if (mv && ruleId && key && scenarioId) {
+      // ocurrencia de una serie: anótala como borrada para que el top-up no la regenere
+      // (sin esto, borrar la PRIMERA ocurrencia la volvía a crear como "faltante al inicio")
+      const rules = await repository.listRecurrences(scenarioId)
+      let rule = rules.find((r) => r.id === ruleId)
+      if (!rule) {
+        const occs = get().movements.filter((m) => m.source?.ruleId === ruleId)
+        const inferred = inferRuleFromDates(occs.map((m) => m.date ?? m.weekStart ?? ''))
+        if (inferred) {
+          const proto = [...occs].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))[0]
+          rule = {
+            id: ruleId,
+            scenarioId,
+            name: proto.name,
+            amount: proto.amount,
+            categoryId: proto.categoryId,
+            cashEligible: proto.cashEligible,
+            debitEligible: proto.debitEligible,
+            creditEligible: proto.creditEligible,
+            paidWith: proto.paidWith,
+            payCardId: proto.payCardId,
+            transfer: proto.transfer,
+            rule: inferred,
+            included: true,
+          }
+        }
+      }
+      if (rule && !(rule.skippedKeys ?? []).includes(key)) {
+        await repository.putRecurrence({ ...rule, skippedKeys: [...(rule.skippedKeys ?? []), key] })
+      }
+    }
     await repository.deleteMovement(id)
     await get().refresh()
   },

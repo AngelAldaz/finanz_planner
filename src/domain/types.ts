@@ -154,6 +154,8 @@ export interface ScenarioRecurrence {
   paidWith?: ID
   payCardId?: ID // pago recurrente a tarjeta: deja de aplicar mientras la deuda esté en 0
   transfer?: { fromId: ID; toId: ID } // traspaso recurrente (p.ej. quincenal a ahorro)
+  // ocurrencias que el usuario borró a mano ("Solo este registro"): nunca se vuelven a generar
+  skippedKeys?: string[]
   rule: RecurrenceRule
   included: boolean
 }

@@ -102,7 +102,10 @@ function nthWeekdayOfMonth(
 
 export function expandRecurrence(rec: ScenarioRecurrence, horizon: Horizon): Movement[] {
   if (!rec.included) return []
-  return ruleOccurrences(rec.rule, horizon).map((date, i) => ({
+  const skipped = new Set(rec.skippedKeys ?? [])
+  // las ocurrencias borradas a mano ("Solo este registro") no regresan
+  const occurrences = ruleOccurrences(rec.rule, horizon).filter((d) => !skipped.has(`${rec.id}@${d}`))
+  return occurrences.map((date, i) => ({
     id: `${rec.id}:${date}`,
     scenarioId: rec.scenarioId,
     kind: 'delta' as const,
