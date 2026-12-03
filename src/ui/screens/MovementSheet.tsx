@@ -401,39 +401,6 @@ export function MovementSheet({
                 <Repeat size={15} /> Parte de una serie recurrente
               </div>
             )}
-            {saveScopeMode && (
-              <div className="space-y-2 rounded-chunky border-2 border-ink bg-accent/15 p-3">
-                <p className="px-1 text-sm font-semibold">¿A qué registros aplico el cambio?</p>
-                <button
-                  onClick={() => submit('one')}
-                  className="w-full rounded-chunky border-2 border-line bg-surface py-3 text-sm font-bold active:translate-y-0.5"
-                >
-                  Solo este registro
-                </button>
-                <button
-                  onClick={() => submit('following')}
-                  className="w-full rounded-chunky border-2 border-line bg-surface py-3 text-sm font-bold active:translate-y-0.5"
-                >
-                  Este y todos los siguientes
-                </button>
-                <button
-                  onClick={() => submit('all')}
-                  className="w-full rounded-chunky border-2 border-ink bg-accent py-3 text-sm font-bold text-ink shadow-hard-sm active:translate-y-0.5"
-                >
-                  Toda la serie
-                </button>
-                <p className="px-1 text-xs text-muted">
-                  En la serie se aplica todo menos la fecha: la fecha solo cambia en este registro.
-                </p>
-                <button
-                  onClick={() => setSaveScopeMode(false)}
-                  className="w-full py-1 text-sm font-semibold text-muted"
-                >
-                  Cancelar
-                </button>
-              </div>
-            )}
-
             <div className="grid grid-cols-2 gap-2">
               {modes.map((mo) => (
                 <button
@@ -898,6 +865,47 @@ export function MovementSheet({
                 </button>
               ))}
           </div>
+          {/* alcance de la edición: panel fijo abajo, encima del formulario (visible sin importar el scroll) */}
+          {saveScopeMode && (
+            <div
+              className="absolute inset-0 z-10 flex flex-col justify-end rounded-t-[22px] bg-ink/40"
+              onClick={() => setSaveScopeMode(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="space-y-2 rounded-t-[22px] border-t-2 border-line bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
+              >
+                <p className="px-1 font-display text-base font-bold">¿A qué registros aplico el cambio?</p>
+                <button
+                  onClick={() => submit('one')}
+                  className="w-full rounded-chunky border-2 border-line bg-surface py-3 text-sm font-bold active:translate-y-0.5"
+                >
+                  Solo este registro
+                </button>
+                <button
+                  onClick={() => submit('following')}
+                  className="w-full rounded-chunky border-2 border-line bg-surface py-3 text-sm font-bold active:translate-y-0.5"
+                >
+                  Este y todos los siguientes
+                </button>
+                <button
+                  onClick={() => submit('all')}
+                  className="w-full rounded-chunky border-2 border-ink bg-accent py-3 text-sm font-bold text-ink shadow-hard-sm active:translate-y-0.5"
+                >
+                  Toda la serie
+                </button>
+                <p className="px-1 text-xs text-muted">
+                  En la serie se aplica todo menos la fecha: la fecha solo cambia en este registro.
+                </p>
+                <button
+                  onClick={() => setSaveScopeMode(false)}
+                  className="w-full py-1 text-sm font-semibold text-muted"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
