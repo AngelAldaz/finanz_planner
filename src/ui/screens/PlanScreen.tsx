@@ -24,7 +24,7 @@ import { MovementSheet, type MovementSubmit, type SheetMode } from './MovementSh
 import { CardSheet } from './CardSheet'
 import { DebitSheet } from './DebitSheet'
 import { addDays, dayLabel, eachWeekStart, mondayOf, parseISO, weekRangeLabel } from '../../domain/dates'
-import { sortMovements } from '../../domain/ledger'
+import { effectiveDate, sortMovements } from '../../domain/ledger'
 import type {
   CardState,
   Category,
@@ -75,6 +75,7 @@ export function PlanScreen() {
   const updateMovement = usePlanStore((s) => s.updateMovement)
   const deleteMovement = usePlanStore((s) => s.deleteMovement)
   const deleteSeriesFrom = usePlanStore((s) => s.deleteSeriesFrom)
+  const updateSeries = usePlanStore((s) => s.updateSeries)
   const toggleIncluded = usePlanStore((s) => s.toggleIncluded)
   const setRealBalance = usePlanStore((s) => s.setRealBalance)
   const lowBalanceThreshold = usePlanStore((s) => s.lowBalanceThreshold)
@@ -282,6 +283,24 @@ export function PlanScreen() {
     } else if (editing && editing.kind === 'anchor') {
       await deleteMovement(editing.id)
       await addMovement(data)
+    } else if (editing && data.seriesScope && data.seriesScope !== 'one') {
+      // este registro con todo (incluida su fecha); el resto de la serie sin tocar sus fechas
+      const fields = {
+        name: data.name,
+        amount: data.amount,
+        categoryId: data.categoryId,
+        cashEligible: data.cashEligible,
+        debitEligible: data.debitEligible,
+        creditEligible: data.creditEligible,
+        paidWith: data.paidWith,
+        payCardId: data.payCardId,
+        transfer: data.transfer,
+      }
+      const moved = { ...editing, ...fields, kind: 'delta' as const, weekStart: data.weekStart, date: data.date }
+      await updateMovement(moved)
+      // "de aquí en adelante" parte de la fecha más temprana (por si moviste este registro)
+      const from = effectiveDate(moved) < effectiveDate(editing) ? moved : editing
+      await updateSeries(from, fields, data.seriesScope)
     } else if (editing) {
       await updateMovement({
         ...editing,

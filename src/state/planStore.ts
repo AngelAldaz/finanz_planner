@@ -196,6 +196,20 @@ function accountLabel(
   )
 }
 
+/** Campos de un movimiento que se pueden aplicar a toda una serie (la fecha no: es de cada registro). */
+export type SeriesFields = Pick<
+  Movement,
+  | 'name'
+  | 'amount'
+  | 'categoryId'
+  | 'cashEligible'
+  | 'debitEligible'
+  | 'creditEligible'
+  | 'paidWith'
+  | 'payCardId'
+  | 'transfer'
+>
+
 interface PlanState {
   ready: boolean
   plans: Plan[]
@@ -233,6 +247,8 @@ interface PlanState {
     rule: RecurrenceRule
   }) => Promise<void>
   updateMovement: (m: Movement) => Promise<void>
+  /** Aplica los campos (todo menos la fecha) a la serie de `movement`: de él en adelante o completa. */
+  updateSeries: (movement: Movement, fields: SeriesFields, scope: 'following' | 'all') => Promise<void>
   deleteMovement: (id: ID) => Promise<void>
   /** Borra una ocurrencia y todas las siguientes de su misma serie (mismo ruleId). */
   deleteSeriesFrom: (movement: Movement) => Promise<void>
@@ -445,6 +461,28 @@ export const usePlanStore = create<PlanState>((set, get) => ({
 
   updateMovement: async (m) => {
     await repository.putMovement(m)
+    await get().refresh()
+  },
+
+  updateSeries: async (movement, fields, scope) => {
+    const ruleId = movement.source?.ruleId
+    const scenarioId = get().activeScenarioId
+    if (!ruleId || !scenarioId) return
+    const from = effectiveDate(movement)
+    const occs = get().movements.filter(
+      (m) => m.source?.ruleId === ruleId && (scope === 'all' || effectiveDate(m) >= from),
+    )
+    // la REGLA también se actualiza: así lo que se genere después (cola) ya sale con los cambios
+    const rules = await repository.listRecurrences(scenarioId)
+    let rule = rules.find((r) => r.id === ruleId)
+    if (!rule) {
+      const all = get().movements.filter((m) => m.source?.ruleId === ruleId)
+      const inferred = inferRuleFromDates(all.map((m) => m.date ?? m.weekStart ?? ''))
+      if (inferred)
+        rule = { id: ruleId, scenarioId, ...fields, rule: inferred, included: true }
+    }
+    if (rule) await repository.putRecurrence({ ...rule, ...fields })
+    await repository.bulkPutMovements(occs.map((m) => ({ ...m, ...fields })))
     await get().refresh()
   },
 

@@ -39,7 +39,11 @@ export interface MovementSubmit {
   cardBlock?: { cardId: ID; blocked: boolean }
   transfer?: { fromId: ID; toId: ID }
   recurrence?: RecurrenceRule
+  /** editar una ocurrencia de una serie: solo esta, esta y las siguientes, o toda la serie */
+  seriesScope?: SeriesScope
 }
+
+export type SeriesScope = 'one' | 'following' | 'all'
 
 interface Props {
   open: boolean
@@ -130,6 +134,7 @@ export function MovementSheet({
   const [blockOn, setBlockOn] = useState(true)
   const [repeat, setRepeat] = useState<RecurrencePreset>('once')
   const [deleteMode, setDeleteMode] = useState(false)
+  const [saveScopeMode, setSaveScopeMode] = useState(false)
 
   const cashAccounts = useMemo(() => [EFECTIVO_OPT, ...debitAccounts], [debitAccounts])
   // cuentas donde puede ENTRAR un ingreso: liquidez + vales (una carga de vales es un ingreso)
@@ -188,6 +193,7 @@ export function MovementSheet({
     setBlockOn(m?.cardBlock?.blocked ?? true)
     setRepeat('once')
     setDeleteMode(false)
+    setSaveScopeMode(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -212,6 +218,8 @@ export function MovementSheet({
   const isBloqueo = mode === 'bloqueo'
   const isGasto = mode === 'gasto'
   const isRecurring = movement?.source?.kind === 'recurrence'
+  // las series solo son movimientos normales: si lo conviertes en saldo real o en apagar/prender, es solo este
+  const asksScope = isRecurring && !isReal && !isBloqueo
   const hasOtherAccounts =
     debitAccounts.length > 0 || cards.length > 0 || voucherAccounts.length > 0
 
@@ -253,11 +261,13 @@ export function MovementSheet({
     }
   }
 
-  function submit() {
+  /** scope: al editar una ocurrencia de una serie, a qué registros aplica el cambio */
+  function submit(scope?: SeriesScope) {
     if (!canSave) return
+    const emit = (d: MovementSubmit) => onSubmit(scope ? { ...d, seriesScope: scope } : d)
     const wk = date && !isReal ? mondayOf(date) : week || undefined
     if (isBloqueo) {
-      onSubmit({
+      emit({
         kind: 'delta',
         name: `${blockOn ? 'Apagar' : 'Prender'} ${nameOf(payCardId)}`,
         amount: 0,
@@ -266,7 +276,7 @@ export function MovementSheet({
         date: date || undefined,
       })
     } else if (isReal) {
-      onSubmit({
+      emit({
         kind: 'anchor',
         name: name.trim() || nameOf(account),
         amount: toCents(Math.abs(Number(amount))),
@@ -276,7 +286,7 @@ export function MovementSheet({
       })
     } else if (isApartado) {
       const env = envOf(envId)!
-      onSubmit({
+      emit({
         kind: 'delta',
         name: name.trim() || (envDir === 'in' ? `Apartar ${env.name}` : `Sacar de ${env.name}`),
         amount: toCents(Math.abs(Number(amount))),
@@ -289,7 +299,7 @@ export function MovementSheet({
         recurrence: movement ? undefined : recurrenceFromPreset(repeat, date || week),
       })
     } else if (isTraspaso) {
-      onSubmit({
+      emit({
         kind: 'delta',
         name: name.trim() || `${nameOf(transferFrom)} → ${nameOf(transferTo)}`,
         amount: toCents(Math.abs(Number(amount))),
@@ -299,7 +309,7 @@ export function MovementSheet({
         recurrence: movement ? undefined : recurrenceFromPreset(repeat, date || week),
       })
     } else if (isPago) {
-      onSubmit({
+      emit({
         kind: 'delta',
         name: name.trim() || `Pago ${nameOf(payCardId)}`,
         amount: -toCents(Math.abs(Number(amount))),
@@ -317,7 +327,7 @@ export function MovementSheet({
         (overrideOptions.some((o) => o.id === paidWith) ||
           voucherAccounts.some((v) => v.id === paidWith) ||
           !!envOf(paidWith))
-      onSubmit({
+      emit({
         kind: 'delta',
         name: name.trim(),
         amount: -cents,
@@ -333,7 +343,7 @@ export function MovementSheet({
     } else {
       // ingreso
       const cents = toCents(Math.abs(Number(amount)))
-      onSubmit({
+      emit({
         kind: 'delta',
         name: name.trim(),
         amount: cents,
@@ -376,7 +386,7 @@ export function MovementSheet({
             </Drawer.Title>
             <button
               type="button"
-              onClick={submit}
+              onClick={() => (asksScope ? setSaveScopeMode(true) : submit())}
               disabled={!canSave}
               className="rounded-chunky border-2 border-ink bg-accent px-3.5 py-1.5 text-sm font-bold text-ink shadow-hard-sm transition-transform active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none"
             >
@@ -389,6 +399,38 @@ export function MovementSheet({
             {isRecurring && (
               <div className="flex items-center gap-2 rounded-chunky border-2 border-line bg-fg/5 px-3 py-2 text-sm font-semibold">
                 <Repeat size={15} /> Parte de una serie recurrente
+              </div>
+            )}
+            {saveScopeMode && (
+              <div className="space-y-2 rounded-chunky border-2 border-ink bg-accent/15 p-3">
+                <p className="px-1 text-sm font-semibold">¿A qué registros aplico el cambio?</p>
+                <button
+                  onClick={() => submit('one')}
+                  className="w-full rounded-chunky border-2 border-line bg-surface py-3 text-sm font-bold active:translate-y-0.5"
+                >
+                  Solo este registro
+                </button>
+                <button
+                  onClick={() => submit('following')}
+                  className="w-full rounded-chunky border-2 border-line bg-surface py-3 text-sm font-bold active:translate-y-0.5"
+                >
+                  Este y todos los siguientes
+                </button>
+                <button
+                  onClick={() => submit('all')}
+                  className="w-full rounded-chunky border-2 border-ink bg-accent py-3 text-sm font-bold text-ink shadow-hard-sm active:translate-y-0.5"
+                >
+                  Toda la serie
+                </button>
+                <p className="px-1 text-xs text-muted">
+                  En la serie se aplica todo menos la fecha: la fecha solo cambia en este registro.
+                </p>
+                <button
+                  onClick={() => setSaveScopeMode(false)}
+                  className="w-full py-1 text-sm font-semibold text-muted"
+                >
+                  Cancelar
+                </button>
               </div>
             )}
 
