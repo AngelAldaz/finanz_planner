@@ -189,6 +189,23 @@ describe('apartados: dinero dentro de la cuenta que el ruteo automático no toca
     expect(p.balanceAfter).toBe(p.balanceBefore) // la liquidez disponible no cambia
   })
 
+  it('saldo real de un apartado con anchorFromFree: la diferencia sale de lo libre', () => {
+    const pts = computeLedger(
+      [
+        mv({ name: 'saldo bbva', kind: 'anchor', amount: 100000, accountId: 'bbva' }),
+        mv({ name: 'saldo apartado', kind: 'anchor', amount: 30000, accountId: 'vacaciones', anchorFromFree: true }),
+      ],
+      [],
+      debits,
+      [],
+      envs,
+    )
+    const p = pts[pts.length - 1]
+    expect(p.envelopeAfter['vacaciones']).toBe(30000)
+    expect(p.cashAfter['bbva']).toBe(100000) // el total de la cuenta no cambia
+    expect(p.freeAfter['bbva']).toBe(70000)
+  })
+
   it('el escenario reporta libre/apartado por cuenta y el saldo de cada apartado', () => {
     const c = buildComputedScenario({
       movements: [

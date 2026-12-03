@@ -235,7 +235,13 @@ interface PlanState {
   /** Borra una ocurrencia y todas las siguientes de su misma serie (mismo ruleId). */
   deleteSeriesFrom: (movement: Movement) => Promise<void>
   toggleIncluded: (id: ID) => Promise<void>
-  setRealBalance: (weekStart: ISODate, amount: number, name?: string, accountId?: ID) => Promise<void>
+  setRealBalance: (
+    weekStart: ISODate,
+    amount: number,
+    name?: string,
+    accountId?: ID,
+    anchorFromFree?: boolean,
+  ) => Promise<void>
   duplicateActiveScenario: (name: string) => Promise<void>
   deleteScenario: (id: ID) => Promise<void>
   renameScenario: (id: ID, name: string) => Promise<void>
@@ -492,7 +498,8 @@ export const usePlanStore = create<PlanState>((set, get) => ({
     await get().refresh()
   },
 
-  setRealBalance: async (weekStart, amount, name, accountId = LIQUID) => {
+  setRealBalance: async (weekStart, amount, name, accountId = LIQUID, anchorFromFree) => {
+    const fromFree = anchorFromFree || undefined
     const { activeScenarioId, movements } = get()
     if (!activeScenarioId) return
     const weekMovs = movements
@@ -509,6 +516,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
         name: name ?? existing.name,
         kind: 'anchor',
         accountId: storedAccount,
+        anchorFromFree: fromFree,
         date: undefined,
         weekStart,
       })
@@ -521,6 +529,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
         name: name ?? accountLabel(get(), accountId),
         amount,
         accountId: storedAccount,
+        anchorFromFree: fromFree,
         weekStart,
         included: true,
         source: { kind: 'manual' },

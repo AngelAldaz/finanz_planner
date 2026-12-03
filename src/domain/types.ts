@@ -129,6 +129,9 @@ export interface Movement {
   creditEligible?: boolean // ¿pagable con crédito? (default false)
   paidWith?: ID // cuenta usada para este delta: destino (ingreso) · origen (pago) · con qué se pagó (gasto: override manual)
   accountId?: ID // para anchor: 'liquid' (default), un débito o un cardId (saldo real de esa cuenta)
+  // anchor de un apartado: true = la diferencia sale/entra de lo libre de la cuenta dueña;
+  // false/omitido = solo cambia el apartado (la cuenta dueña sube/baja lo mismo, lo libre no cambia)
+  anchorFromFree?: boolean
   payCardId?: ID // delta que abona a esta tarjeta (pago → regresa crédito disponible)
   cardBlock?: { cardId: ID; blocked: boolean } // evento: apaga/enciende una tarjeta a partir de aquí
   // traspaso entre cuentas de LIQUIDEZ (efectivo ↔ débitos; nunca vales ni crédito).

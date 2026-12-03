@@ -35,6 +35,7 @@ export interface MovementSubmit {
   paidWith?: ID
   payCardId?: ID
   accountId?: ID
+  anchorFromFree?: boolean
   cardBlock?: { cardId: ID; blocked: boolean }
   transfer?: { fromId: ID; toId: ID }
   recurrence?: RecurrenceRule
@@ -119,6 +120,7 @@ export function MovementSheet({
   const [paidWith, setPaidWith] = useState<ID | undefined>(undefined)
   const [payCardId, setPayCardId] = useState<ID | undefined>(undefined)
   const [account, setAccount] = useState<ID>(LIQUID)
+  const [anchorFromFree, setAnchorFromFree] = useState(false)
   const [transferFrom, setTransferFrom] = useState<ID>(LIQUID)
   const [transferTo, setTransferTo] = useState<ID | undefined>(undefined)
   // modo "Apartar": cuenta + apartado + dirección (apartar = cuenta → apartado; sacar = al revés)
@@ -171,6 +173,7 @@ export function MovementSheet({
     setPaidWith(m?.paidWith)
     setPayCardId(m?.payCardId ?? m?.cardBlock?.cardId ?? cards[0]?.id ?? blockTargets[0]?.id)
     setAccount(m?.accountId ?? LIQUID)
+    setAnchorFromFree(m?.anchorFromFree ?? false)
     setTransferFrom(m?.transfer?.fromId ?? LIQUID)
     setTransferTo(m?.transfer?.toId ?? debitAccounts[0]?.id)
     {
@@ -268,6 +271,7 @@ export function MovementSheet({
         name: name.trim() || nameOf(account),
         amount: toCents(Math.abs(Number(amount))),
         accountId: account,
+        anchorFromFree: envOf(account) ? anchorFromFree : undefined,
         weekStart: week || undefined,
       })
     } else if (isApartado) {
@@ -495,10 +499,18 @@ export function MovementSheet({
                       onChange={setAccount}
                     />
                     {envOf(account) && (
-                      <p className="px-1 text-xs text-muted">
-                        Fija cuánto hay en el apartado. Lo libre de {nameOf(envOf(account)!.accountId)} no
-                        cambia: solo se ajusta el apartado.
-                      </p>
+                      <>
+                        <Toggle
+                          label={`Descontar de ${nameOf(envOf(account)!.accountId)}`}
+                          on={anchorFromFree}
+                          onToggle={() => setAnchorFromFree((v) => !v)}
+                        />
+                        <p className="px-1 text-xs text-muted">
+                          {anchorFromFree
+                            ? `La diferencia sale de lo libre de ${nameOf(envOf(account)!.accountId)}: su total no cambia.`
+                            : `Solo cambia el apartado: lo libre de ${nameOf(envOf(account)!.accountId)} se queda igual.`}
+                        </p>
+                      </>
                     )}
                   </>
                 )}

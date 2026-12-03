@@ -263,7 +263,7 @@ export function PlanScreen() {
           await deleteMovement(editing.id)
         }
       }
-      await setRealBalance(ws ?? horizon.start, data.amount, data.name, account)
+      await setRealBalance(ws ?? horizon.start, data.amount, data.name, account, data.anchorFromFree)
     } else if (editing && editing.kind === 'anchor') {
       await deleteMovement(editing.id)
       await addMovement(data)
