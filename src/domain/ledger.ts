@@ -160,7 +160,11 @@ export function computeLedger(
       if (cash.has(acct)) cash.set(acct, m.amount)
       else if (voucher.has(acct)) voucher.set(acct, m.amount)
       else if (env.has(acct)) {
+        // fija solo el apartado: la cuenta dueña sube/baja lo mismo, así su dinero libre no cambia
+        const owner = envAcct.get(acct)!
+        const delta = m.amount - (env.get(acct) ?? 0)
         env.set(acct, m.amount)
+        cash.set(owner, (cash.get(owner) ?? 0) + delta)
         envelopeId = acct
       } else debt.set(acct, m.amount)
     } else if (m.transfer) {

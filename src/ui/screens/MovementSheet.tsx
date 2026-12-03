@@ -496,8 +496,8 @@ export function MovementSheet({
                     />
                     {envOf(account) && (
                       <p className="px-1 text-xs text-muted">
-                        Fija cuánto hay en el apartado. El total de {nameOf(envOf(account)!.accountId)} no
-                        cambia: solo se ajusta cuánto de él está libre.
+                        Fija cuánto hay en el apartado. Lo libre de {nameOf(envOf(account)!.accountId)} no
+                        cambia: solo se ajusta el apartado.
                       </p>
                     )}
                   </>

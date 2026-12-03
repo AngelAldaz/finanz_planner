@@ -183,9 +183,10 @@ describe('apartados: dinero dentro de la cuenta que el ruteo automático no toca
     const p = pts[pts.length - 1]
     expect(p.envelopeAfter['vacaciones']).toBe(30000)
     expect(p.envelopeId).toBe('vacaciones')
-    expect(p.cashAfter['bbva']).toBe(100000) // el total de la cuenta no cambia
+    expect(p.cashAfter['bbva']).toBe(130000) // el total sube lo que se fijó en el apartado
     expect(p.envelopeAfter['fantasma']).toBeUndefined()
-    expect(p.freeAfter['bbva']).toBe(70000)
+    expect(p.freeAfter['bbva']).toBe(100000) // lo libre no cambia
+    expect(p.balanceAfter).toBe(p.balanceBefore) // la liquidez disponible no cambia
   })
 
   it('el escenario reporta libre/apartado por cuenta y el saldo de cada apartado', () => {
