@@ -172,7 +172,9 @@ export function computeLedger(
     } else if (m.kind === 'anchor') {
       // fija el saldo REAL de una cuenta (efectivo default, un débito, vales, un apartado o una tarjeta)
       const acct = m.accountId ?? LIQUID
-      if (cash.has(acct)) cash.set(acct, m.amount)
+      // saldo real de una cuenta de liquidez = lo que muestra el banco = su dinero LIBRE;
+      // los apartados van aparte (encima), igual que en la app del banco
+      if (cash.has(acct)) cash.set(acct, m.amount + reservedOf(acct))
       else if (voucher.has(acct)) voucher.set(acct, m.amount)
       else if (env.has(acct)) {
         // por default fija solo el apartado: la cuenta dueña sube/baja lo mismo (lo libre no cambia).

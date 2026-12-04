@@ -508,6 +508,11 @@ export function MovementSheet({
                       value={account}
                       onChange={setAccount}
                     />
+                    {!envOf(account) && envelopesFor(account).length > 0 && (
+                      <p className="px-1 text-xs text-muted">
+                        Pon lo que ves disponible en el banco, sin contar tus apartados: esos van aparte.
+                      </p>
+                    )}
                     {envOf(account) && (
                       <>
                         <Toggle
